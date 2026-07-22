@@ -1,0 +1,9 @@
+// Generado en el arranque del contenedor a partir de la variable de
+// entorno GEOSERVER_URL. No editar a mano en producción.
+window.GEOPORTAL_CONFIG = {
+  geoserverUrl: "${GEOSERVER_URL}",
+  // Ajustá al workspace:layer que crees en GeoServer para la comuna.
+  boundaryLayer: "lopez:comuna_limite",
+  center: [-64.0, -33.0], // TODO: reemplazar por el centro real de la Comuna de López
+  zoom: 11
+};

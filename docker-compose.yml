@@ -1,0 +1,63 @@
+version: "3.9"
+
+# Stack local para desarrollo/pruebas del Geoportal de la Comuna de López.
+# En Railway se recomienda desplegar estos 3 servicios por separado
+# (ver README.md), pero este compose sirve para levantar todo en tu
+# máquina antes de subirlo.
+
+services:
+  postgis:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-geoportal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-geoportal_lopez}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-geoportal}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  geoserver:
+    image: kartoza/geoserver:2.25.2
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      GEOSERVER_ADMIN_USER: ${GEOSERVER_ADMIN_USER:-admin}
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_ADMIN_PASSWORD:-changeme}
+      INITIAL_MEMORY: 512M
+      MAXIMUM_MEMORY: 1G
+      # Datos de conexión a PostGIS, útiles para crear el datastore
+      # desde la interfaz web de GeoServer.
+      DB_HOST: postgis
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-geoportal_lopez}
+      DB_USER: ${POSTGRES_USER:-geoportal}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - geoserver_data:/opt/geoserver/data_dir
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - geoserver
+    environment:
+      PORT: 80
+      GEOSERVER_URL: ${GEOSERVER_PUBLIC_URL:-http://localhost:8080/geoserver}
+    ports:
+      - "8090:80"
+
+volumes:
+  postgis_data:
+  geoserver_data:
